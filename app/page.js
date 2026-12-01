@@ -1349,12 +1349,14 @@ function Performance({ orders, ads, products, pkgRates }) {
           const p = matchProduct(li.title, li.variant);
           if (p) capital += li.quantity * p.cost;
         });
+        // Estimated delivery fee for orders not saved yet: The Net charges $4.44, Topspeed ~$3.50. Picked from the order's shipping method.
+        const estFee = /net/i.test(o.shippingMethod || '') ? 4.44 : 3.5;
         let status, fee, isReal, reason = '';
         if (logged && logged.kind === 'prepaid') { status = 'Collected - Prepaid'; fee = 0; isReal = true; capital = Number(logged.capital); }
         else if (logged) { status = logged.kind === 'thenet' ? 'Collected - The Net' : 'Collected - Topspeed'; fee = Number(logged.fee || 0); isReal = true; capital = Number(logged.capital); }
-        else if (o.fulfillmentStatus !== 'fulfilled') { status = 'Pending'; reason = 'not shipped yet, unpaid'; fee = 3.5; isReal = false; }
-        else if (['pending', 'authorized', 'partially_paid'].includes(o.financialStatus)) { status = 'Pending'; reason = 'shipped, awaiting payment'; fee = 3.5; isReal = false; }
-        else { status = 'Paid - not saved yet'; reason = 'paid in Shopify, not on a saved paper'; fee = 3.5; isReal = false; }
+        else if (o.fulfillmentStatus !== 'fulfilled') { status = 'Pending'; reason = 'not shipped yet, unpaid'; fee = estFee; isReal = false; }
+        else if (['pending', 'authorized', 'partially_paid'].includes(o.financialStatus)) { status = 'Pending'; reason = 'shipped, awaiting payment'; fee = estFee; isReal = false; }
+        else { status = 'Paid - not saved yet'; reason = 'paid in Shopify, not on a saved paper'; fee = estFee; isReal = false; }
         classified.push({ ...o, status, reason, capital, fee, isReal });
       });
       setExcludedCount(ignored);
@@ -1421,7 +1423,7 @@ function Performance({ orders, ads, products, pkgRates }) {
             <table className="tbl">
               <tbody>
                 <tr><td>Gross order value (all orders)</td><td>{money(totalOrderValue)}</td></tr>
-                <tr><td>Topspeed delivery fees (real where collected, ~$3.50 estimated for pending)</td><td className="neg">-{money(totalFees)}</td></tr>
+                <tr><td>Delivery fees (real where collected; estimated for pending: $4.44 The Net, ~$3.50 Topspeed)</td><td className="neg">-{money(totalFees)}</td></tr>
                 <tr><td><b>Net revenue</b></td><td><b>{money(netRevenue)}</b></td></tr>
                 <tr><td>&nbsp;</td><td></td></tr>
                 <tr><td>Product capital (real, from actual products sold)</td><td className="neg">-{money(totalCapital)}</td></tr>
@@ -1431,7 +1433,7 @@ function Performance({ orders, ads, products, pkgRates }) {
               </tbody>
             </table>
             <div className="note" style={{ marginTop: 10 }}>
-              Capital is exact for every order - real products, real costs. The delivery fee is an estimate (~$3.50/order) for the {pending.length + notSavedCount} orders not yet saved from a paper. Cancelled orders, and paid orders that haven't shipped yet, are not counted at all.
+              Capital is exact for every order - real products, real costs. The delivery fee is an estimate ($4.44/order if shipped with The Net, ~$3.50 with Topspeed) for the {pending.length + notSavedCount} orders not yet saved from a paper. Cancelled orders, and paid orders that haven't shipped yet, are not counted at all.
             </div>
           </div>
         </>
