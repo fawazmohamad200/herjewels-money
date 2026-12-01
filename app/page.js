@@ -18,6 +18,12 @@ function rateOn(rates, dateStr) {
   (rates || []).forEach(x => { if (x.effective_from <= (dateStr || '9999-12-31')) r = Number(x.cost); });
   return r;
 }
+// Date helpers in the browser's own (Beirut) time, for the quick date buttons.
+function localDate(daysAgo) {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  return d.toLocaleDateString('en-CA'); // YYYY-MM-DD
+}
 function todayStr() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -1241,6 +1247,14 @@ function Ads({ ads, legacy, reload }) {
   return (
     <div className="panel">
       <h2>Ads <small>one row per day - Meta and TikTok combined into one total</small></h2>
+      <div className="newweek-grid" style={{ marginTop: 6, marginBottom: 4, gridTemplateColumns: '1fr 1fr 1fr 1fr auto' }}>
+        <div className="field"><label>Date</label><input type="date" value={date} onChange={e => setDate(e.target.value)} /></div>
+        <div className="field"><label>Meta $</label><input type="number" step="0.01" value={metaAmount} onChange={e => setMetaAmount(e.target.value)} /></div>
+        <div className="field"><label>TikTok $</label><input type="number" step="0.01" value={tiktokAmount} onChange={e => setTiktokAmount(e.target.value)} /></div>
+        <div className="field"><label>Other $</label><input type="number" step="0.01" value={otherAmount} onChange={e => setOtherAmount(e.target.value)} /></div>
+        <button className="btn gold" onClick={addAd}>Add</button>
+      </div>
+      <div className="note" style={{ marginBottom: 16 }}>Leave a field blank/0 if you didn't spend there that day. One combined total gets saved for the date.</div>
       <table className="tbl">
         <thead><tr><th>Date</th><th>Breakdown</th><th>Total</th><th></th></tr></thead>
         <tbody>
@@ -1271,14 +1285,6 @@ function Ads({ ads, legacy, reload }) {
           })}
         </tbody>
       </table>
-      <div className="newweek-grid" style={{ marginTop: 14, gridTemplateColumns: '1fr 1fr 1fr 1fr auto' }}>
-        <div className="field"><label>Date</label><input type="date" value={date} onChange={e => setDate(e.target.value)} /></div>
-        <div className="field"><label>Meta $</label><input type="number" step="0.01" value={metaAmount} onChange={e => setMetaAmount(e.target.value)} /></div>
-        <div className="field"><label>TikTok $</label><input type="number" step="0.01" value={tiktokAmount} onChange={e => setTiktokAmount(e.target.value)} /></div>
-        <div className="field"><label>Other $</label><input type="number" step="0.01" value={otherAmount} onChange={e => setOtherAmount(e.target.value)} /></div>
-        <button className="btn gold" onClick={addAd}>Add</button>
-      </div>
-      <div className="note">Leave a field blank/0 if you didn't spend there that day. One combined total gets saved for the date.</div>
     </div>
   );
 }
@@ -1373,8 +1379,24 @@ function Performance({ orders, ads, products, pkgRates }) {
   const collectedCount = allOrders ? allOrders.filter(o => o.isReal).length : 0;
   const notSavedCount = allOrders ? allOrders.filter(o => o.status === 'Paid - not saved yet').length : 0;
 
+  // Same quick ranges as Meta Ads. Like Meta, "Last 7 / 28 days" end YESTERDAY (they don't include today).
+  const presets = [
+    { k: 'Today', f: localDate(0), t: localDate(0) },
+    { k: 'Yesterday', f: localDate(1), t: localDate(1) },
+    { k: 'Last 7 days', f: localDate(7), t: localDate(1) },
+    { k: 'Last 28 days', f: localDate(28), t: localDate(1) },
+    { k: 'All time', f: earliest, t: localDate(0) },
+  ];
+
   return (
     <>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+        {presets.map(p => (
+          <button key={p.k} className={`btn ${from === p.f && to === p.t ? 'gold' : 'ghost2'}`}
+            style={{ padding: '6px 12px', fontSize: 12 }}
+            onClick={() => { setFrom(p.f); setTo(p.t); }}>{p.k}</button>
+        ))}
+      </div>
       <div className="daterange">
         <div className="field"><label>Orders placed from</label><input type="date" value={from} onChange={e => setFrom(e.target.value)} style={{ border: '2px solid var(--gold)' }} /></div>
         <div className="field"><label>to</label><input type="date" value={to} onChange={e => setTo(e.target.value)} style={{ border: '2px solid var(--gold)' }} /></div>
